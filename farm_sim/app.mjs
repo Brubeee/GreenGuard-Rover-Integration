@@ -17,7 +17,7 @@ function forward(){
  for(let z=Math.max(7,Math.round(3.4/plantSpacing));z>=1;z--){let p=1/(z*plantSpacing/0.2+1), horizon=91, yy=horizon+Math.min(147,400*p), width=220*p, shift=-sim.x*150*p-sim.heading*140, center=160+shift;
  for(let side of [-1,1]) {let xx=center+side*(12+width*.95*spacing/.75), height=Math.max(3,115*p), leaf=Math.max(2,37*p);cam.fillStyle=(z%3===0?'#3f882d':'#4b9932');cam.fillRect(xx-1,yy-height,2,height);cam.beginPath();cam.ellipse(xx-side*leaf*.37,yy-height*.64,leaf,height*.14,side*.42,0,Math.PI*2);cam.ellipse(xx+side*leaf*.35,yy-height*.8,leaf*.8,height*.13,-side*.5,0,Math.PI*2);cam.fill();}
  }
- let brightness=0.35+0.65*Math.max(0,Math.sin(Math.PI*(sunHour-6)/12));cam.fillStyle='rgba(0,0,0,'+(1-brightness)+')';cam.fillRect(0,0,320,240);
+ let brightness=0.15+0.85*Math.max(0,Math.sin(Math.PI*(sunHour-6)/12));cam.fillStyle='rgba(0,0,0,'+(1-brightness)+')';cam.fillRect(0,0,320,240);
  let d=cam.getImageData(0,0,320,240);let a=analyzeRGB565(d.data,320,240);
  cam.strokeStyle='rgba(234,255,97,.65)';cam.lineWidth=1;cam.strokeRect(26,101,268,125);
  return a
