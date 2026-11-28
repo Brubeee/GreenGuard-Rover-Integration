@@ -13,3 +13,7 @@ The camera algorithm is a JavaScript port, fed synthetic pixels. Actual firmware
 For actual model inference choose a real maize leaf photo and click Analyze photo.
 The whole-photo classifier is not a plant detector or diagnosis.
 The real rover firmware remains locked for safety. Do not enable actual motors based on this simulation.
+
+Maize baseline: 0.75 m row spacing and 0.20 m plant spacing, approximately 66,667 plants/hectare (Assam Agricultural University citing ICAR Directorate of Maize Research): https://rkbassam.aau.ac.in/rkbassam.in/httpdocs/maize
+These are an example planting configuration, not a measured local field.
+Displayed side distances are ideal distances to row centerlines, NOT modeled echoes. Leaf angle, plant geometry and growth affect real ultrasound measurements; an echo model needs actual measurement/calibration: https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1354359/full
