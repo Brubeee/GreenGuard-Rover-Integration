@@ -10,6 +10,7 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include "guidance_wire.h"
+#include "vision_summary.h"
 
 // Pin map from Waveshare's ESP32-S3-CAM-OVxxxx board support package.
 static constexpr int CAM_XCLK = 38;
@@ -109,12 +110,6 @@ static bool initCamera() {
   }
   return true;
 }
-
-struct VisionSummary {
-  uint16_t greenPermille = 0;
-  uint16_t confidence = 0;
-  int16_t steering = 0;
-};
 
 static uint16_t clampPermille(float value) {
   if (value < 0.0f) return 0;

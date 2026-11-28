@@ -14,6 +14,7 @@
 #include <BLE2902.h>
 #include <freertos/FreeRTOS.h>
 #include "guidance_wire.h"
+#include "rover_types.h"
 
 namespace pins {
 constexpr uint8_t motorLeftPwm = 25;
@@ -52,23 +53,6 @@ static constexpr uint8_t kStatusReadyToStart = 1 << 3;
 static const char* kServiceUuid = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 static const char* kCommandUuid = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 static const char* kStatusUuid = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
-
-enum class RoverState : uint8_t {
-  STOPPED = 0,
-  PASS_OUT = 1,
-  GAP_OUT = 2,
-  PASS_RETURN = 3,
-  GAP_RETURN = 4,
-  ROW_COMPLETE = 5,
-  FAULT = 6,
-};
-
-struct RangeSample {
-  float cm = -1.0f;
-  uint32_t atMs = 0;
-  bool sampled = false;
-  bool echo = false;
-};
 
 // Commissioning gate: never enable motion until the missing sensors and driver
 // have been reviewed and the entire stop chain has been physically validated.
