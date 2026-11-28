@@ -1,0 +1,3 @@
+# Optional local inference support. Install CPU or matching CUDA PyTorch first.
+-r requirements.txt
+ultralytics==8.4.60

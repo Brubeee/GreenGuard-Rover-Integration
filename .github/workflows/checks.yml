@@ -1,0 +1,30 @@
+name: Host and firmware checks
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test phone_app/tests/*.test.mjs
+  firmware:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - sketch: GreenGuardRover
+            fqbn: esp32:esp32:esp32
+          - sketch: GreenGuardPath
+            fqbn: esp32:esp32:esp32s3:PSRAM=opi,CDCOnBoot=cdc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli config init
+      - run: arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - run: arduino-cli core update-index
+      - run: arduino-cli core install esp32:esp32@3.2.0
+      - run: arduino-cli compile --fqbn "${{ matrix.fqbn }}" "firmware/greenguard_current/${{ matrix.sketch }}"

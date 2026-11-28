@@ -1,0 +1,27 @@
+{
+  "modelId": "greenguard-bestpt-plant-classifier",
+  "sourceFile": "best.pt",
+  "sourceSha256": "d82f3f1b6671e6f1256f51b74635446c7211fade4789cb63277b9ef6611894b8",
+  "sourceDeclaredLicense": "AGPL-3.0 (embedded checkpoint metadata)",
+  "sourceDataProvenance": "unresolved; not independently verified",
+  "runtimeFile": "greenguard_best_classifier.onnx",
+  "runtimeSha256": "b7e8fefd17b098e706041d81dd255856c19170786efb0b73cb2a854f56e46f33",
+  "task": "whole-image classification",
+  "classCount": 38,
+  "plantCount": 14,
+  "input": [1, 3, 224, 224],
+  "preprocessing": "RGB, center-square crop, bilinear resize to 224x224, pixel values divided by 255; matches the checkpoint's stored transform parameters",
+  "export": {
+    "ultralytics": "8.4.60",
+    "pytorch": "2.14.1+cpu",
+    "onnx": "1.23.2",
+    "opset": 17,
+    "precision": "float32"
+  },
+  "limitations": [
+    "One class is predicted for the entire image; the checkpoint has no object boxes or plant count.",
+    "Field-selected plant filtering hides all other species' class results; it cannot verify that the farmer selected the species shown in the photo.",
+    "Training data provenance, field accuracy, and target-phone speed have not been independently validated.",
+    "This derived model is not covered by GreenGuard's MIT license; review the checkpoint's terms and data rights before redistribution or public deployment."
+  ]
+}

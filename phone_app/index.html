@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#143d2a">
+  <meta name="description" content="A private, offline field notebook for crop observations.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/greenguard.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>GreenGuard · Field notebook</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to notebook</a>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="GreenGuard field notebook home" data-i18n-aria-label="brandHome">
+      <span class="brand-mark" aria-hidden="true"><img src="./icons/greenguard.svg" alt=""></span>
+      <span><strong>GreenGuard</strong><small data-i18n="fieldNotebook">Field notebook</small></span>
+    </a>
+    <div class="topbar-tools">
+      <span class="local-pill"><span class="local-dot" aria-hidden="true"></span><span data-i18n="savedOnPhone">Saved on this phone</span></span>
+      <label class="language-picker">
+        <span class="sr-only" data-i18n="languageLabel">Language</span>
+        <select id="language-select" aria-label="Language" data-i18n-aria-label="languageLabel">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी · preview</option>
+          <option value="gu">ગુજરાતી · preview</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <div class="translation-note" id="translation-note" hidden role="status"></div>
+
+  <main id="main" class="app-shell">
+    <section class="rover-note" aria-label="Rover connection status">
+      <span class="status-icon" aria-hidden="true">◌</span>
+      <div><strong id="rover-banner-title">Rover not connected</strong><span id="rover-banner-body">Connect over Bluetooth to start or stop a row pass. Plant notes stay on this phone.</span></div>
+      <span class="read-only-tag" id="rover-banner-tag">Bluetooth</span>
+    </section>
+
+    <section class="card session-card" id="rover-control-card" aria-labelledby="rover-control-title">
+      <div class="session-heading">
+        <div><p class="eyebrow">ROVER</p><h2 id="rover-control-title">Row pass controls</h2></div>
+        <span class="simulator-tag" id="rover-link-state">Disconnected</span>
+      </div>
+      <p class="muted">Choose the field above, connect to GreenGuard Rover, then start. The rover drives one row forward and back, and stops at the far end. Move it to the next row before starting again.</p>
+      <p class="farmer-inspection-context" id="rover-field-context" role="status" aria-live="polite">Choose a field before starting.</p>
+      <div class="session-controls">
+        <button id="rover-connect" class="button button-secondary" type="button">Connect</button>
+        <button id="rover-start" class="button button-primary" type="button" disabled>Start row</button>
+        <button id="rover-stop" class="button button-quiet" type="button" disabled>Stop rover</button>
+        <button id="rover-disconnect" class="button button-quiet" type="button" hidden>Disconnect</button>
+      </div>
+      <p class="session-result" id="rover-status" role="status" aria-live="polite">Stopped. The motors stay off until you connect and start.</p>
+      <p class="helper-text" id="rover-gps-status">GPS: waiting for rover data.</p>
+      <p class="helper-text">This screen controls the rover only. Photo classification uses the selected field’s crop; automatic plant counting is not included in this version.</p>
+    </section>
+
+    <section class="field-bar card" aria-labelledby="field-title">
+      <div class="field-switcher">
+        <label id="field-title" for="field-picker" data-i18n="currentField">Current field</label>
+        <select id="field-picker" aria-describedby="field-help" disabled>
+          <option value="" data-i18n="createFieldOption">Create a field to begin</option>
+        </select>
+        <span class="field-help" id="field-help" data-i18n="fieldHelp">Fields stay on this phone; GPS is optional.</span>
+      </div>
+      <button id="open-field-dialog" class="button button-secondary" type="button"><span aria-hidden="true">＋</span><span data-i18n="newField">New field</span></button>
+    </section>
+
+    <div class="app-status" id="app-status" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <span id="app-status-message"></span><button id="status-dismiss" type="button" class="text-button" data-i18n="dismiss">Dismiss</button>
+    </div>
+
+    <section class="view active" id="view-home" aria-labelledby="home-title">
+      <div class="welcome-grid">
+        <div class="welcome-copy">
+          <p class="eyebrow" data-i18n="homeEyebrow">YOUR FIELD, YOUR RECORDS</p>
+          <h1 id="home-title" tabindex="-1" data-i18n="homeTitle">Keep an eye on what you grow.</h1>
+          <p class="welcome-lede" data-i18n="homeLede">Save a photo, add what you noticed, and choose what to check next. Your notebook works offline.</p>
+          <button class="button button-primary button-large" id="home-add-button" type="button"><span aria-hidden="true">＋</span><span data-i18n="addObservation">Add an observation</span></button>
+        </div>
+        <div class="field-illustration" aria-hidden="true">
+          <div class="sun"></div><div class="field-row row-one"></div><div class="field-row row-two"></div><div class="field-row row-three"></div>
+          <div class="sprout sprout-one"><i></i><b></b></div><div class="sprout sprout-two"><i></i><b></b></div><div class="sprout sprout-three"><i></i><b></b></div>
+          <span class="plot-label">FIELD NOTES</span>
+        </div>
+      </div>
+
+      <section class="visit-guide" aria-labelledby="visit-guide-title">
+        <h2 id="visit-guide-title" data-i18n="visitGuideTitle">A simple field visit</h2>
+        <ol class="visit-steps">
+          <li><span class="visit-step-number" aria-hidden="true">1</span><span data-i18n="visitGuideChoose">Choose your field</span></li>
+          <li><span class="visit-step-number" aria-hidden="true">2</span><span data-i18n="visitGuideNotice">Add a photo or note</span></li>
+          <li><span class="visit-step-number" aria-hidden="true">3</span><span data-i18n="visitGuideSave">Save on this phone</span></li>
+        </ol>
+      </section>
+
+      <section class="card session-card farmer-inspection-card" aria-labelledby="farmer-inspection-title">
+        <div class="session-heading">
+          <div><p class="eyebrow" data-i18n="farmerPreviewEyebrow">SIMULATED ROVER INSPECTION</p><h2 id="farmer-inspection-title" data-i18n="farmerPreviewTitle">Try one simulated photo request</h2></div>
+          <span class="simulator-tag" data-i18n="farmerPreviewTag">Host simulator · no rover</span>
+        </div>
+        <p class="muted session-description" data-i18n="farmerPreviewDescription">A local host simulator can request one photo for your selected field. If you allow it, choose a photo; it is saved on this phone as a demonstration record. No rover, sensor, or motor is connected, and this app does not diagnose plants.</p>
+      <p id="farmer-inspection-context" class="farmer-inspection-context" role="status" aria-live="polite">Choose a field and crop above to start.</p>
+        <div class="v3-safety-note" role="note"><strong data-i18n="farmerPreviewDemoOnly">Simulation only:</strong> <span data-i18n="farmerPreviewEvidence">The stopped-status sample and receipt are synthetic. They do not show that a real rover stopped. Your manual notebook remains your field record.</span></div>
+        <div class="session-controls">
+          <button id="simulate-v3-capture" class="button button-primary" type="button" disabled data-i18n="farmerPreviewRequest">Request one simulated photo</button>
+          <button id="retry-v3-capture-results" class="button button-secondary" type="button" hidden disabled data-i18n="farmerPreviewRetry">Retry saved result</button>
+        </div>
+        <div class="v3-result-states" aria-live="polite">
+          <p><strong data-i18n="farmerPreviewResultLabel">Request result</strong> <span id="v3-demo-state" data-i18n="farmerPreviewReady">No demo request yet.</span></p>
+          <p><strong data-i18n="farmerPreviewDeliveryLabel">Demo delivery</strong> <span id="v3-delivery-state">—</span></p>
+          <p><strong data-i18n="farmerPreviewReceiptLabel">Synthetic receipt</strong> <span id="v3-receipt-state">—</span></p>
+        </div>
+        <p id="v3-demo-message" class="session-result" aria-live="polite"></p>
+      </section>
+
+      <section id="resume-draft-card" class="card resume-draft-card" aria-labelledby="resume-draft-title" hidden>
+        <div class="resume-draft-copy">
+          <p class="eyebrow" data-i18n="savedDraftEyebrow">SAVED DRAFT</p>
+          <h2 id="resume-draft-title" data-i18n="resumeDraftTitle">Continue an unfinished observation</h2>
+          <p id="resume-draft-description" class="muted"></p>
+        </div>
+        <div class="resume-draft-actions">
+          <button id="resume-draft-button" class="button button-primary" type="button" data-i18n="resumeDraftButton">Continue draft</button>
+          <button id="discard-draft-button" class="button button-quiet" type="button" data-i18n="discardDraftButton">Discard draft</button>
+        </div>
+      </section>
+
+      <div class="home-cards">
+        <article class="card current-field-card" id="current-field-card">
+          <div class="card-heading"><span class="icon-tile" aria-hidden="true">▦</span><div><p class="eyebrow" data-i18n="currentFieldEyebrow">CURRENT FIELD</p><h2 id="current-field-name">No field selected</h2></div></div>
+          <p class="muted" id="current-field-crop" data-i18n="createFieldHome">Create a field for maize, wheat, or paddy.</p>
+          <div class="field-stats"><span class="field-stat"><strong id="inspection-count">0</strong><small data-i18n="observations">observations</small></span><span class="field-stat"><strong id="field-analysis-state" data-i18n="notConnected">Not connected</strong><small data-i18n="analysisEyebrow">photo analysis</small></span></div>
+        </article>
+        <article class="card next-step-card">
+          <div class="card-heading"><span class="icon-tile icon-tile-gold" aria-hidden="true">✓</span><div><p class="eyebrow" data-i18n="nextStepEyebrow">A SIMPLE NEXT STEP</p><h2 data-i18n="nextStepTitle">Record what you notice</h2></div></div>
+          <p class="muted" data-i18n="nextStepBody">Photos stay in your records. The phone can classify a photo for the selected plant, but it cannot count plants or confirm disease. You choose what to do next.</p>
+        </article>
+      </div>
+
+      <section class="recent-section" aria-labelledby="recent-title">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="notebookEyebrow">YOUR NOTEBOOK</p><h2 id="recent-title" data-i18n="recentTitle">Recent observations</h2></div><button id="home-view-records" class="text-button" type="button"><span data-i18n="viewAll">View all</span> <span aria-hidden="true">→</span></button></div>
+        <div id="recent-list" class="record-strip"></div>
+        <div id="home-empty" class="empty-state card" hidden><span class="empty-icon" aria-hidden="true">▱</span><div><h3 data-i18n="firstObservationTitle">Your first observation goes here</h3><p data-i18n="firstObservationBody">Choose a field, then save a photo or a note to get started.</p></div></div>
+      </section>
+
+      <details class="developer-tools" id="developer-tools">
+        <summary data-i18n="developerTools">Developer tools</summary>
+        <section class="card session-card" aria-labelledby="session-title">
+          <div class="session-heading">
+            <div><p class="eyebrow">LOCAL SOFTWARE DEMO</p><h2 id="session-title">Inspection session</h2></div>
+            <span class="simulator-tag">Development simulator · no rover connected</span>
+          </div>
+          <p class="muted session-description">Try the capture and save flow with simulated requests. Distance and alley values are examples, not sensor readings. This page does not use radio, Bluetooth, serial, or rover controls.</p>
+          <div class="session-status-line"><strong id="inspection-session-state">Not ready</strong><span id="inspection-session-detail" role="status">Start a local simulated session for the selected field.</span></div>
+          <div class="session-controls">
+            <button id="session-start" class="button button-primary" type="button" disabled>Start session</button>
+            <button id="session-pause-resume" class="button button-secondary" type="button" disabled>Pause session</button>
+            <button id="session-stop" class="button button-quiet" type="button" disabled>Stop session</button>
+            <button id="simulate-capture-request" class="button button-secondary" type="button" disabled>Simulate photo request</button>
+            <button id="retry-capture-results" class="button button-secondary" type="button" hidden disabled>Retry saved results</button>
+          </div>
+          <label class="simulator-outage"><input id="simulate-result-outage" type="checkbox" disabled> Simulate unavailable result delivery</label>
+          <p id="inspection-session-result" class="session-result" aria-live="polite"></p>
+        </section>
+        <section class="card session-card" aria-label="Local simulator delivery test">
+          <p class="eyebrow">LOCAL TEST CONTROL</p>
+          <label class="simulator-outage"><input id="simulate-v3-result-outage" type="checkbox" disabled> Simulate unavailable demo result delivery</label>
+        </section>
+        <section class="card session-card" aria-labelledby="phone-ble-v3-title">
+          <div class="session-heading">
+            <div><p class="eyebrow">EXPLICIT OPT-IN · DEVELOPER TOOLS</p><h2 id="phone-ble-v3-title">Bluetooth status preview</h2></div>
+            <span class="simulator-tag">Outputs disabled · capture unavailable</span>
+          </div>
+          <p class="muted session-description">A supported browser opens its Bluetooth device picker only after you tap Connect. This preview can receive bounded v3 status and receipt messages. The checked-in ESP32 mode reports motion as unverified and never emits a capture offer; no photo picker or camera is reachable from this connection.</p>
+          <div class="session-controls">
+            <button id="phone-ble-v3-connect" class="button button-secondary" type="button">Choose ESP32 in Bluetooth picker</button>
+            <button id="phone-ble-v3-disconnect" class="button button-quiet" type="button" hidden>Disconnect preview</button>
+          </div>
+          <p id="phone-ble-v3-status" class="session-result" role="status" aria-live="polite">Disconnected. Manual notebook remains available.</p>
+          <p class="helper-text">Web Bluetooth requires a supported browser and a secure origin such as HTTPS or localhost. The protocol source label is not authentication, and this source-only preview does not verify the board, physical link, stop source, or device identity.</p>
+        </section>
+      </details>
+    </section>
+
+    <section class="view" id="view-add" aria-labelledby="add-title" hidden>
+      <div class="page-intro"><p class="eyebrow" data-i18n="addEyebrow">FIELD VISIT</p><h1 id="add-title" tabindex="-1" data-i18n="addTitle">Add an observation</h1><p data-i18n="addBody">Save what you notice. The phone can classify a photo for the selected plant, but it cannot count plants or confirm disease.</p></div>
+      <div id="draft-field-notice" class="draft-field-notice" role="status" aria-live="polite" aria-atomic="true" data-empty="true">
+        <span class="draft-context-mark" aria-hidden="true">✳</span>
+        <span class="draft-context-copy"><strong id="draft-field-name" data-i18n="noFieldSelected">No field selected</strong><small id="draft-crop-name" data-i18n="createFieldHome">Create a field for maize, wheat, or paddy.</small></span>
+        <span class="manual-context-tag" data-i18n="manualTag">MANUAL · NO ROVER</span>
+      </div>
+      <p id="draft-save-help" class="draft-save-help" data-i18n="draftAutosave">As you work, this draft is saved on this phone. It is not uploaded.</p>
+      <form id="inspection-form" class="inspection-layout">
+        <div class="inspection-main">
+          <article class="card field-report-card">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="reportStep">1 · PLANT NOTES</p><h2 data-i18n="reportTitle">What did you notice?</h2></div><span class="optional-label" data-i18n="optional">Optional</span></div>
+            <p id="report-intro" class="muted report-intro" data-i18n="reportHelp">Choose what you can see. These are your notes, not a disease check.</p>
+            <label class="field-label" for="plant-part" data-i18n="plantPartLabel">Plant part (optional)</label>
+            <select id="plant-part" name="plantPart" aria-describedby="report-intro">
+              <option value="" data-i18n="partChoose">Choose a plant part</option>
+              <option value="leaf" data-i18n="partLeaf">Leaf</option>
+              <option value="stem" data-i18n="partStem">Stem or stalk</option>
+              <option value="grain_head" data-i18n="partGrainHead">Grain part (maize ear/cob, wheat head, paddy panicle)</option>
+              <option value="whole_plant" data-i18n="partWhole">Whole plant</option>
+              <option value="root" data-i18n="partRoot">Root (if visible)</option>
+              <option value="other" data-i18n="partOther">Other</option>
+              <option value="unsure" data-i18n="partUnsure">Not sure</option>
+            </select>
+
+            <fieldset class="sign-fieldset" aria-describedby="signs-help">
+              <legend data-i18n="signsLegend">Visible signs (optional)</legend>
+              <p class="helper-text" id="signs-help" data-i18n="signsHelp">Choose any you noticed. If none or you are unsure, choose one of those options alone.</p>
+              <div class="sign-grid">
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="color_change"><span data-i18n="signColor">Color change</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="spots"><span data-i18n="signSpots">Spots or patches</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="wilting"><span data-i18n="signWilting">Drooping or wilting</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="holes"><span data-i18n="signHoles">Holes or chewed edges</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="curling"><span data-i18n="signCurling">Curling or unusual shape</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="stem_damage"><span data-i18n="signStemDamage">Stem or stalk damage</span></label>
+                <label class="sign-option"><input type="checkbox" name="observed-sign" value="other"><span data-i18n="signOther">Other visible sign</span></label>
+                <label class="sign-option sign-option-special"><input type="checkbox" name="observed-sign" value="none"><span data-i18n="signNone">No unusual signs noticed</span></label>
+                <label class="sign-option sign-option-special"><input type="checkbox" name="observed-sign" value="unsure"><span data-i18n="signUnsure">Not sure</span></label>
+              </div>
+            </fieldset>
+            <div id="other-sign-wrap" class="other-sign-wrap" hidden>
+              <label class="field-label" for="other-sign-detail" data-i18n="otherSignLabel">Describe the other sign (optional)</label>
+              <input id="other-sign-detail" type="text" maxlength="240" placeholder="For example: a pale stripe along the leaf edge" data-i18n-placeholder="otherSignPlaceholder">
+            </div>
+
+            <fieldset class="confidence-fieldset" aria-describedby="confidence-help">
+              <legend data-i18n="confidenceLegend">How sure are you about this observation?</legend>
+              <div class="confidence-options">
+                <label class="confidence-option"><input type="radio" name="observation-confidence" value="clear"><span data-i18n="confidenceSure">I feel sure</span></label>
+                <label class="confidence-option"><input type="radio" name="observation-confidence" value="somewhat"><span data-i18n="confidenceSomewhat">Somewhat sure</span></label>
+                <label class="confidence-option"><input type="radio" name="observation-confidence" value="uncertain"><span data-i18n="confidenceUnsure">Not sure</span></label>
+              </div>
+              <p class="helper-text" id="confidence-help" data-i18n="confidenceHelp">This is your own view, not an AI or disease score.</p>
+            </fieldset>
+          </article>
+          <article class="card photo-card">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="stepPhoto">1 · PHOTO</p><h2 data-i18n="whatSee">What did you see?</h2></div><span class="optional-label" data-i18n="optional">Optional</span></div>
+            <p class="muted" data-i18n="photoHelp">Take a picture or choose one from your phone. It stays in this notebook.</p>
+            <div id="camera-panel" class="camera-panel" hidden>
+              <video id="camera-video" playsinline autoplay muted aria-label="Live camera preview" data-i18n-aria-label="cameraPreview"></video>
+              <div class="camera-controls"><button class="button button-primary" id="capture-photo" type="button" data-i18n="takePhoto">Take photo</button><button class="button button-quiet" id="close-camera" type="button" data-i18n="closeCamera">Close camera</button></div>
+            </div>
+            <div id="photo-preview-wrap" class="photo-preview-wrap" hidden>
+              <img id="photo-preview" alt="Selected field observation photo preview" data-i18n-alt="photoPreviewAlt">
+              <div class="photo-preview-footer"><span id="photo-name" data-i18n="photoReady">Photo ready to save</span><button id="remove-photo" class="text-button text-button-danger" type="button" data-i18n="removePhoto">Remove photo</button></div>
+            </div>
+            <div id="photo-placeholder" class="photo-placeholder"><span class="camera-icon" aria-hidden="true">▧</span><strong data-i18n="noPhoto">No photo added</strong><span data-i18n="saveNotePossible">You can still save a note.</span></div>
+            <div class="photo-actions">
+              <button class="button button-secondary" id="open-camera" type="button"><span aria-hidden="true">◉</span><span data-i18n="useCamera">Use camera</span></button>
+              <label class="button button-secondary file-button"><span aria-hidden="true">▤</span><span data-i18n="choosePhoto">Choose photo</span><input id="photo-file" type="file" accept="image/*" capture="environment" aria-label="Choose a photo from camera or gallery" data-i18n-aria-label="cameraFileLabel"></label>
+            </div>
+            <p id="camera-help" class="helper-text" data-i18n="cameraHelp">Camera access is requested only when you tap “Use camera”. Gallery is another option.</p>
+          </article>
+
+          <article class="card notes-card">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="stepNote">3 · YOUR NOTE</p><h2 data-i18n="whatRemember">What should you remember?</h2></div><span class="optional-label" data-i18n="optional">Optional</span></div>
+            <label class="field-label" for="observation-note" data-i18n="observationNote">Observation note</label>
+            <textarea id="observation-note" name="note" rows="4" maxlength="1200" placeholder="For example: leaf looked different near the north edge." data-i18n-placeholder="notePlaceholder" aria-describedby="note-help note-count"></textarea>
+            <div class="textarea-foot"><span class="helper-text" id="note-help" data-i18n="noteOwnership">Use your own words. No treatment advice is provided here.</span><span id="note-count" class="helper-text" aria-live="polite">Characters: 0 / 1200</span></div>
+          </article>
+        </div>
+
+        <aside class="inspection-aside">
+          <article class="card follow-up-card">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="followUpStep">4 · YOUR NEXT STEP</p><h2 data-i18n="followUpTitle">What would you like to do next?</h2></div><span class="optional-label" data-i18n="optional">Optional</span></div>
+            <p class="muted" data-i18n="followUpHelp">A reminder for you; this is not treatment advice.</p>
+            <label class="field-label" for="follow-up-action" data-i18n="followUpActionLabel">Choose a next step (optional)</label>
+            <select id="follow-up-action" name="followUpAction">
+              <option value="" data-i18n="followUpNone">No plan yet</option>
+              <option value="recheck" data-i18n="followUpRecheck">Check again</option>
+              <option value="ask_worker" data-i18n="followUpAskWorker">Ask a local agriculture worker</option>
+              <option value="compare_plants" data-i18n="followUpCompare">Compare with nearby plants</option>
+              <option value="decide_later" data-i18n="followUpDecideLater">Decide later</option>
+            </select>
+            <label class="field-label" for="follow-up-date" data-i18n="followUpDateLabel">Reminder date (optional)</label>
+            <input id="follow-up-date" type="date">
+          </article>
+          <article class="card location-card">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="stepLocation">5 · LOCATION</p><h2 data-i18n="whereField">Where in the field?</h2></div><span class="optional-label" data-i18n="optional">Optional</span></div>
+            <p class="muted" data-i18n="locationNotCollected">Location is not collected unless you ask for it.</p>
+            <button id="add-location" class="button button-secondary button-full" type="button"><span aria-hidden="true">⌖</span><span data-i18n="addPhoneLocation">Add phone location</span></button>
+            <div id="location-result" class="location-result" hidden></div>
+            <button id="clear-location" class="text-button" type="button" hidden data-i18n="removeLocation">Remove location</button>
+          </article>
+          <article class="card analysis-card">
+            <div class="card-heading"><span class="icon-tile icon-tile-warning" aria-hidden="true">◎</span><div><p class="eyebrow" data-i18n="analysisEyebrow">LOCAL PHOTO MODEL</p><h2 id="analysis-title" data-i18n="analysisTitle">Check a photo of the selected plant</h2></div></div>
+            <p class="muted" id="analysis-copy" data-i18n="analysisCopy">The supplied best.pt model runs on this phone. It has classes for 14 plants; choosing a field filters the result to that plant.</p>
+            <button id="run-plant-analysis" class="button button-secondary button-full" type="button" disabled>Check this plant photo</button>
+            <p id="plant-model-output" class="model-output" role="status" aria-live="polite">Add a photo and choose a supported plant to begin.</p>
+            <div class="plant-count-boundary" role="note"><strong>Plant count:</strong> best.pt classifies the whole photo and has no individual plant boxes, so it cannot count plants. A separate plant detector trained with labelled plant locations is needed for an automatic count.</div>
+            <p class="helper-text">This is a model match for a single photo, not a confirmed diagnosis. Only the selected plant’s model classes are shown. Photos are processed on this phone.</p>
+          </article>
+          <article class="card save-review-card" aria-labelledby="save-review-title">
+            <div class="card-topline"><div><p class="eyebrow" data-i18n="saveReviewEyebrow">FINAL CHECK</p><h2 id="save-review-title" data-i18n="saveReviewTitle">Check what will be saved</h2></div></div>
+            <p id="save-review-context" class="save-review-context" data-i18n="saveReviewNoField">No field selected</p>
+            <dl class="save-review-list">
+              <div><dt data-i18n="saveReviewPhotoLabel">Photo</dt><dd id="save-review-photo" data-i18n="saveReviewPhotoMissing">No photo added</dd></div>
+              <div><dt>Photo model result</dt><dd id="save-review-model">Not run</dd></div>
+              <div><dt data-i18n="saveReviewPlantLabel">Plant notes</dt><dd id="save-review-plant" data-i18n="saveReviewNotAdded">Not added</dd></div>
+              <div><dt data-i18n="saveReviewNoteLabel">Your note</dt><dd id="save-review-note" data-i18n="saveReviewNotAdded">Not added</dd></div>
+              <div><dt data-i18n="saveReviewFollowUpLabel">Your next step</dt><dd id="save-review-follow-up" data-i18n="saveReviewNoPlan">No plan yet</dd></div>
+              <div><dt data-i18n="saveReviewLocationLabel">Location</dt><dd id="save-review-location" data-i18n="saveReviewNoLocation">Not added</dd></div>
+            </dl>
+            <p class="save-review-help" data-i18n="saveReviewRequirement">A photo, note, or visible sign is needed to save. Plant part, confidence, next step, and location are optional.</p>
+          </article>
+          <div class="save-panel">
+            <button id="save-inspection" class="button button-primary button-large button-full" type="submit"><span aria-hidden="true">✓</span><span data-i18n="saveObservation">Save observation</span></button>
+            <p class="save-privacy"><span aria-hidden="true">⌑</span><span data-i18n="savedOnlyPhone">Saved only on this phone</span></p>
+          </div>
+        </aside>
+      </form>
+    </section>
+
+    <section class="view" id="view-records" aria-labelledby="records-title" hidden>
+      <div class="page-intro records-intro"><div><p class="eyebrow" data-i18n="recordsEyebrow">FIELD HISTORY</p><h1 id="records-title" tabindex="-1" data-i18n="recordsTitle">Your observations</h1><p data-i18n="recordsBody">Photos and notes you chose to save on this phone.</p></div><button id="export-field" class="button button-primary" type="button" disabled><span aria-hidden="true">⇩</span><span data-i18n="exportField">Export field</span></button></div>
+      <p class="export-download-note" data-i18n="exportDownloadNote">Export prepares a download on this phone. It does not confirm that another device received it.</p>
+      <div class="records-layout">
+        <div class="record-list-panel">
+          <div class="record-list-head"><span id="records-count">0 observations</span><span class="muted" data-i18n="newestFirst">Newest first</span></div>
+          <div id="record-list" class="record-list"></div>
+          <div id="records-empty" class="empty-state card" hidden><span class="empty-icon" aria-hidden="true">▱</span><div><h3 data-i18n="noObservations">No observations yet</h3><p data-i18n="addNextVisit">Add a photo or a note from your next field visit.</p><button class="button button-secondary" id="records-add-button" type="button" data-i18n="addObservation">Add an observation</button></div></div>
+        </div>
+        <div id="record-detail" class="record-detail" aria-live="polite">
+          <div id="detail-empty" class="detail-empty card"><span class="empty-icon" aria-hidden="true">←</span><h2 data-i18n="chooseObservation">Choose an observation</h2><p data-i18n="detailPrompt">Its photo and your review decision will appear here.</p></div>
+          <article id="detail-card" class="card detail-card" hidden></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation" data-i18n-aria-label="mainNavigation">
+    <button class="nav-button active" data-view="home" type="button" aria-current="page"><span aria-hidden="true">⌂</span><small data-i18n="homeNav">Home</small></button>
+    <button class="nav-button" data-view="add" type="button"><span aria-hidden="true">＋</span><small data-i18n="addObservation">Add observation</small></button>
+    <button class="nav-button" data-view="records" type="button"><span aria-hidden="true">▤</span><small data-i18n="recordsNav">Records</small></button>
+  </nav>
+
+  <dialog id="field-dialog" class="app-dialog" aria-labelledby="field-dialog-title">
+    <form id="field-form" method="dialog">
+      <button class="dialog-close" type="button" data-close-dialog="field-dialog" aria-label="Close" data-i18n-aria-label="close">×</button>
+      <p class="eyebrow" data-i18n="fieldSetup">FIELD SETUP</p><h2 id="field-dialog-title" data-i18n="addField">Add a field</h2>
+      <p class="muted" id="field-setup-help" data-i18n="fieldDialogHelp">Choose a name and one of the plants supported by the photo model.</p>
+      <label class="field-label" for="field-name" data-i18n="fieldName">Field name</label><input id="field-name" name="name" maxlength="60" autocomplete="off" placeholder="For example: East field" data-i18n-placeholder="fieldNamePlaceholder" aria-describedby="field-setup-help" required>
+      <label class="field-label" for="field-crop" data-i18n="crop">Plant</label><select id="field-crop" name="crop" aria-describedby="field-setup-help" required>
+        <optgroup label="Plants supported by best.pt">
+          <option value="apple">Apple</option><option value="blueberry">Blueberry</option><option value="cherry">Cherry</option><option value="maize" data-i18n="maize">Maize</option><option value="grape">Grape</option><option value="orange">Orange</option><option value="peach">Peach</option><option value="bell_pepper">Bell pepper</option><option value="potato">Potato</option><option value="raspberry">Raspberry</option><option value="soybean">Soybean</option><option value="squash">Squash</option><option value="strawberry">Strawberry</option><option value="tomato">Tomato</option>
+        </optgroup>
+        <optgroup label="Older fields (no best.pt classes)"><option value="wheat" data-i18n="wheat">Wheat</option><option value="paddy" data-i18n="paddy">Paddy</option></optgroup>
+      </select>
+      <div class="dialog-actions"><button class="button button-quiet" type="button" data-close-dialog="field-dialog" data-i18n="cancel">Cancel</button><button class="button button-primary" type="submit" data-i18n="saveField">Save field</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" class="app-dialog app-dialog-danger" aria-labelledby="delete-dialog-title">
+    <form id="delete-form" method="dialog">
+      <p class="eyebrow" data-i18n="deleteDialogEyebrow">DELETE RECORD</p><h2 id="delete-dialog-title" data-i18n="deletePrompt">Remove this observation?</h2>
+      <p class="muted" id="delete-dialog-copy" data-i18n="deleteOnlyLocal">This removes only the selected record and its locally saved photo.</p>
+      <div class="dialog-actions"><button class="button button-quiet" type="button" data-close-dialog="delete-dialog" data-i18n="keepIt">Keep it</button><button class="button button-danger" type="submit" data-i18n="delete">Delete observation</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="draft-switch-dialog" class="app-dialog" aria-labelledby="draft-switch-title" aria-describedby="draft-switch-copy">
+    <form id="draft-switch-form" method="dialog">
+      <p class="eyebrow" data-i18n="fieldSetup">FIELD SETUP</p><h2 id="draft-switch-title" data-i18n="draftSwitchTitle">This draft belongs to another field</h2>
+      <p class="muted" id="draft-switch-copy">Your unsaved photo, note, or location is for this field.</p>
+      <div class="dialog-actions dialog-actions-stack"><button id="keep-original-field" class="button button-secondary" type="button" data-i18n="keepOriginalField">Keep working on original field</button><button id="discard-draft-switch" class="button button-danger" type="button" data-i18n="discardDraftSwitch">Discard draft and switch</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="capture-consent-dialog" class="app-dialog" aria-labelledby="capture-consent-title">
+    <form id="capture-consent-form" method="dialog">
+      <p class="eyebrow">SIMULATED CAPTURE REQUEST</p><h2 id="capture-consent-title">Allow one photo?</h2>
+      <p class="muted" id="capture-consent-copy">A photo request came from the development simulator. If you allow it, choose or take one photo. It will be saved on this phone and a result will be returned to the simulator.</p>
+      <div class="dialog-actions"><button id="capture-consent-deny" class="button button-quiet" type="button">Skip this photo</button><button id="capture-consent-allow" class="button button-primary" type="button">Allow and choose photo</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="v3-capture-consent-dialog" class="app-dialog" aria-labelledby="v3-capture-consent-title">
+    <form method="dialog">
+      <p id="v3-consent-eyebrow" class="eyebrow" data-i18n="farmerConsentEyebrow">SIMULATED PHOTO REQUEST</p><h2 id="v3-capture-consent-title" data-i18n="farmerConsentTitle">Allow one demo photo?</h2>
+      <p id="v3-consent-copy" class="muted" data-i18n="farmerConsentCopy">The host simulator asks you to choose one photo for this field. Status and receipt are synthetic; no live rover is connected, and the photo is not a diagnosis.</p>
+      <div class="dialog-actions"><button id="v3-capture-consent-deny" class="button button-quiet" type="button" data-i18n="farmerConsentDecline">Skip this photo</button><button id="v3-capture-consent-allow" class="button button-primary" type="button" data-i18n="farmerConsentAllow">Allow and choose photo</button></div>
+    </form>
+  </dialog>
+
+  <input id="session-photo-file" class="session-photo-input" type="file" accept="image/*" capture="environment" aria-label="Choose a photo for the simulated inspection request" tabindex="-1">
+
+  <footer class="app-footer"><span data-i18n="footerStatus">Offline field notebook · No uploads</span><button id="about-toggle" class="text-button" type="button" aria-expanded="false" aria-controls="about-panel" data-i18n="about">About this phone version</button>
+    <div id="about-panel" class="about-panel" hidden><p data-i18n="aboutAnalysis">The supplied model runs locally for crop-specific photo classification. It is not a confirmed diagnosis or a plant counter. Rover controls are available on supported Android browsers over Bluetooth.</p><p data-i18n="aboutLocal">Records and photos are stored locally in this browser. Export a backup before clearing browser data.</p></div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./rover-control.mjs"></script>
+</body>
+</html>
