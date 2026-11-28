@@ -45,8 +45,7 @@ original simple three-zone estimator, not the later experimental row tracker.
 
 ## Build and tests
 
-The sketches target Arduino ESP32 3.x but were not compiled in this
-environment; a toolchain and physical devices are required. With motor power
+The sketches target Arduino ESP32 3.2.0. For the NodeMCU select ESP32 Dev Module and the Huge APP partition scheme (3 MB application, no OTA), for a board with at least 4 MB flash. The default 1.3 MB application partition is too small. For the camera select ESP32S3 Dev Module with OPI PSRAM and USB CDC on boot. Physical devices are required for commissioning. With motor power
 disconnected, validate board power, serial output, GPS, IMU, camera MAC and
 ESP-NOW reception, then BLE connection and loss behavior. Do not change the
 motion gate during these tests.

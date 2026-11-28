@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - sketch: GreenGuardRover
-            fqbn: esp32:esp32:esp32
+            fqbn: esp32:esp32:esp32:PartitionScheme=huge_app
           - sketch: GreenGuardPath
             fqbn: esp32:esp32:esp32s3:PSRAM=opi,CDCOnBoot=cdc
     steps:
