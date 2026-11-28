@@ -26,7 +26,12 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(true);
     WebViewAssetLoader loader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
     view.setWebViewClient(new WebViewClientCompat() {
-      @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) { return loader.shouldInterceptRequest(r.getUrl()); }
+      @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {
+        WebResourceResponse response = loader.shouldInterceptRequest(r.getUrl());
+        String path = r.getUrl().getPath();
+        if(response != null && path != null && path.endsWith(".mjs")) response.setMimeType("text/javascript");
+        return response;
+      }
       @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return !r.getUrl().getHost().equals("appassets.androidplatform.net"); }
     });
     view.setWebChromeClient(new WebChromeClient() {
