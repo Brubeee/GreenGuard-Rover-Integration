@@ -50,8 +50,8 @@ function setLink(ready, name = "GreenGuard Rover") {
   ui.linkState.textContent = ready ? `Connected · ${name}` : "Disconnected";
   ui.bannerTitle.textContent = ready ? "Rover connected" : "Rover not connected";
   ui.bannerBody.textContent = ready
-    ? "Start or stop a row pass here. The rover stops if its camera guidance or Bluetooth link is lost."
-    : "Connect over Bluetooth to start or stop a row pass. Plant notes stay on this phone.";
+    ? "Connected for commissioning. Motion is disabled in the current firmware."
+    : "Connect over Bluetooth for rover status. Plant notes stay on this phone.";
   ui.bannerTag.textContent = ready ? "Ready" : "Bluetooth";
   if (!ready) {
     roverState = 0;
@@ -84,7 +84,7 @@ function renderStatus(view) {
   } else if (stateCode === 6) {
     ui.status.textContent = "Safety fault latched. Check the camera and both ultrasonic sensors, switch rover power off and back on, then reconnect.";
   } else if ((stateCode === 0 || stateCode === 5) && !roverInputsReady) {
-    ui.status.textContent = "Stopped. Waiting for fresh camera guidance and readings from both ultrasonic sensors before starting.";
+    ui.status.textContent = "Stopped. Motion is disabled during commissioning; camera and ultrasonic sensors need verification.";
   } else if (stateCode === 1 || stateCode === 3) {
     ui.status.textContent = `${stateName} · pass ${passes + 1} of 2 · path confidence ${confidence}/1000.`;
   } else if (stateCode === 2 || stateCode === 4) {

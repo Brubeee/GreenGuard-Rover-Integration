@@ -1,4 +1,4 @@
-const CACHE_NAME = "greenguard-field-notebook-v26";
+const CACHE_NAME = "greenguard-field-notebook-v27";
 const SHELL = [
   "./",
   "./index.html",

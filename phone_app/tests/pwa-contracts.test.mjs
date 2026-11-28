@@ -134,7 +134,7 @@ test("unfinished observations are locally recoverable, field-bound, and consumed
   assert.match(app, /persistObservationDraft\(revision\)/);
   assert.match(guide, /in-progress form can be retained as an unfinished local draft/);
   assert.match(guide, /not included in field export until you save it/);
-  assert.match(worker, /greenguard-field-notebook-v26/);
+  assert.match(worker, /greenguard-field-notebook-v27/);
   assert.match(worker, /url\.searchParams\.set\("__precache", CACHE_NAME\)/);
 });
 

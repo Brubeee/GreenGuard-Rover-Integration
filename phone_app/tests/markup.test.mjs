@@ -64,7 +64,7 @@ test("manual crop-inspection flow stores farmer notes, uncertainty, and follow-u
   assert.match(database, /record\.entryMode = "development-simulator"/);
   assert.match(app, /detailSimulatorSourceCopy/);
   assert.match(app, /detailV3SourceCopy/);
-  assert.match(worker, /greenguard-field-notebook-v26/);
+  assert.match(worker, /greenguard-field-notebook-v27/);
   assert.match(worker, /url\.searchParams\.set\("__precache", CACHE_NAME\)/);
   assert.match(worker, /cache\.put\(path, response\)/);
 });
