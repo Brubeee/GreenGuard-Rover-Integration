@@ -13,3 +13,4 @@ jobs:
       - run: cp phone_app/plant-model.mjs phone_app/model-provider.mjs farm_sim/ && cp -r phone_app/models phone_app/vendor farm_sim/
       - run: nohup python3 -m http.server 8787 --directory farm_sim >/tmp/farm.log 2>&1 &
       - run: node farm_sim/smoke.cjs
+\n      - uses: actions/upload-artifact@v4\n        if: always()\n        with:\n          name: farm-preview\n          path: farm-preview.png\n
