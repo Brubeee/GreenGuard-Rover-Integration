@@ -1,0 +1,15 @@
+name: Farm simulation browser smoke
+on: [push, workflow_dispatch]
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: cp phone_app/plant-model.mjs phone_app/model-provider.mjs farm_sim/ && cp -r phone_app/models phone_app/vendor farm_sim/
+      - run: nohup python3 -m http.server 8787 --directory farm_sim >/tmp/farm.log 2>&1 &
+      - run: node farm_sim/smoke.cjs
