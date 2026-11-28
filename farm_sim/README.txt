@@ -17,3 +17,4 @@ The real rover firmware remains locked for safety. Do not enable actual motors b
 Maize baseline: 0.75 m row spacing and 0.20 m plant spacing, approximately 66,667 plants/hectare (Assam Agricultural University citing ICAR Directorate of Maize Research): https://rkbassam.aau.ac.in/rkbassam.in/httpdocs/maize
 These are an example planting configuration, not a measured local field.
 Displayed side distances are ideal distances to row centerlines, NOT modeled echoes. Leaf angle, plant geometry and growth affect real ultrasound measurements; an echo model needs actual measurement/calibration: https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1354359/full
+\nAdjust row and plant spacing and time of day in Farm conditions. Sunlight is an uncalibrated brightness approximation, not a prediction of actual light conditions. The generated camera image changes, and the estimator then calculates new readings from it.\n

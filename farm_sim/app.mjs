@@ -1,6 +1,7 @@
 import {analyzeRGB565} from './path-algorithm.mjs';
 const $=id=>document.getElementById(id), field=$('farm').getContext('2d'), cam=$('cam').getContext('2d',{willReadFrequently:true});
-const length=25, spacing=0.75, originLat=23.04, originLon=72.51, scale=14.4;
+const length=25, originLat=23.04, originLon=72.51, scale=14.4;
+let spacing=0.75, plantSpacing=0.20, sunHour=12;
 let sim={x:0,y:0,heading:0,running:false,elapsed:0,travel:0,frame:null,lastGps:-1,gps:null,phone:null,logs:[],done:false,pass:1,waiting:false}, previous=0;
 function log(t){sim.logs.unshift('['+sim.elapsed.toFixed(1)+'s] '+t);sim.logs.length=Math.min(7,sim.logs.length);$('log').textContent=sim.logs.join('\n')}
 function reset(){sim={x:0,y:0,heading:0,running:false,elapsed:0,travel:0,frame:null,lastGps:-1,gps:null,phone:null,logs:[],done:false,pass:1,waiting:false};['faultCam','faultBle','faultGps'].forEach(i=>$(i).checked=false);log('Simulation ready. No hardware connected.');draw();updateUI()}
@@ -8,12 +9,15 @@ $('start').onclick=()=>{if(sim.done||sim.waiting)return; if($('faultCam').checke
 $('confirm').onclick=()=>{if(!sim.waiting||$('faultCam').checked||$('faultBle').checked)return;sim.waiting=false;sim.pass=2;sim.running=true;log('Operator confirmed virtual reverse pass.');};
 $('pause').onclick=()=>{sim.running=false;log('Mission paused; simulated wheels stopped.')};$('reset').onclick=reset;
 ['faultCam','faultBle','faultGps'].forEach(id=>$(id).onchange=()=>{let enabled=$(id).checked;log((enabled?'Fault injected: ':'Fault cleared: ')+({faultCam:'camera link',faultBle:'phone link',faultGps:'rover GPS'}[id]));if(id==='faultGps')updateGps();if(enabled&&id!=='faultGps'&&sim.running){sim.running=false;log('Simulation stopped due to link loss.')}updateUI()});
+function conditions(){spacing=Number($('rowSpacing').value);plantSpacing=Number($('plantSpacing').value);sunHour=Number($('sunTime').value);$('rowValue').textContent=spacing.toFixed(2)+' m';$('plantValue').textContent=plantSpacing.toFixed(2)+' m';$('sunValue').textContent=String(sunHour).padStart(2,'0')+':00';$('density').textContent='Plant density: approximately '+Math.round(10000/(spacing*plantSpacing)).toLocaleString()+' plants/ha';}
+['rowSpacing','plantSpacing','sunTime'].forEach(id=>$(id).addEventListener('input',()=>{conditions();draw();updateUI()}));
 function forward(){
  cam.fillStyle='#9ec1cb';cam.fillRect(0,0,320,90);cam.fillStyle='#809d6d';cam.fillRect(0,70,320,28);
  cam.fillStyle='#725335';cam.fillRect(0,90,320,150);
- for(let z=17;z>=1;z--){let p=1/(z+1), horizon=91, yy=horizon+Math.min(147,400*p), width=220*p, shift=-sim.x*150*p-sim.heading*140, center=160+shift;
- for(let side of [-1,1]) {let xx=center+side*(12+width*.95), height=Math.max(3,115*p), leaf=Math.max(2,37*p);cam.fillStyle=(z%3===0?'#3f882d':'#4b9932');cam.fillRect(xx-1,yy-height,2,height);cam.beginPath();cam.ellipse(xx-side*leaf*.37,yy-height*.64,leaf,height*.14,side*.42,0,Math.PI*2);cam.ellipse(xx+side*leaf*.35,yy-height*.8,leaf*.8,height*.13,-side*.5,0,Math.PI*2);cam.fill();}
+ for(let z=Math.max(7,Math.round(3.4/plantSpacing));z>=1;z--){let p=1/(z*plantSpacing/0.2+1), horizon=91, yy=horizon+Math.min(147,400*p), width=220*p, shift=-sim.x*150*p-sim.heading*140, center=160+shift;
+ for(let side of [-1,1]) {let xx=center+side*(12+width*.95*spacing/.75), height=Math.max(3,115*p), leaf=Math.max(2,37*p);cam.fillStyle=(z%3===0?'#3f882d':'#4b9932');cam.fillRect(xx-1,yy-height,2,height);cam.beginPath();cam.ellipse(xx-side*leaf*.37,yy-height*.64,leaf,height*.14,side*.42,0,Math.PI*2);cam.ellipse(xx+side*leaf*.35,yy-height*.8,leaf*.8,height*.13,-side*.5,0,Math.PI*2);cam.fill();}
  }
+ let brightness=0.35+0.65*Math.max(0,Math.sin(Math.PI*(sunHour-6)/12));cam.fillStyle='rgba(0,0,0,'+(1-brightness)+')';cam.fillRect(0,0,320,240);
  let d=cam.getImageData(0,0,320,240);let a=analyzeRGB565(d.data,320,240);
  cam.strokeStyle='rgba(234,255,97,.65)';cam.lineWidth=1;cam.strokeRect(26,101,268,125);
  return a
@@ -28,10 +32,10 @@ function draw(){
  for(let y=0;y<h;y+=22){field.strokeStyle='rgba(220,175,115,.06)';field.beginPath();field.moveTo(0,y);field.lineTo(w,y);field.stroke()}
  // Geometry uses one common metre-to-pixel scale on both axes.
  for(let row=-6;row<=6;row++){let xx=cx+(row*spacing-spacing/2-sim.x)*ppm;field.fillStyle='rgba(23,50,17,.4)';field.fillRect(xx-9,0,18,h);
- for(let n=0;n<=125;n++){let yy=ry-(n*.2-sim.y)*ppm;if(yy<0||yy>h)continue;field.fillStyle=(n+row)%3===0?'#64a93a':'#48812f';field.beginPath();field.ellipse(xx,yy,6,6,0,0,Math.PI*2);field.fill();field.fillStyle='#8ecf51';field.fillRect(xx-1,yy-4,2,8)}}
+ for(let n=0;n<=Math.floor(length/plantSpacing);n++){let yy=ry-(n*plantSpacing-sim.y)*ppm;if(yy<0||yy>h)continue;field.fillStyle=(n+row)%3===0?'#64a93a':'#48812f';field.beginPath();field.ellipse(xx,yy,6,6,0,0,Math.PI*2);field.fill();field.fillStyle='#8ecf51';field.fillRect(xx-1,yy-4,2,8)}}
  let rx=cx;field.save();field.translate(rx,ry);field.rotate(sim.heading);field.fillStyle='#e8f876';field.fillRect(-10,-17,20,34);field.fillStyle='#233a25';field.fillRect(-6,-18,12,6);field.fillStyle='#121b0f';for(let x of [-13,9])for(let y of [-14,8])field.fillRect(x,y,4,10);field.restore();
  if(sim.gps){field.fillStyle='#67cafa';field.beginPath();field.arc(rx+7,ry+4,4,0,7);field.fill()}if(sim.phone){field.fillStyle='#ff9fc4';field.beginPath();field.arc(rx-7,ry+4,4,0,7);field.fill()}
- field.fillStyle='#e4f4d9';field.font='14px system-ui';field.fillText('VIRTUAL MAIZE · 0.75 m ROWS × 0.20 m PLANTS · VIEW FOLLOWS ROVER',20,30);field.fillText('1 m',w-80,h-18);field.fillRect(w-135,h-27,100,3);
+ field.fillStyle='#e4f4d9';field.font='14px system-ui';field.fillText('VIRTUAL MAIZE · '+spacing.toFixed(2)+' m ROWS × '+plantSpacing.toFixed(2)+' m PLANTS · VIEW FOLLOWS ROVER',20,30);field.fillText('1 m',w-80,h-18);field.fillRect(w-135,h-27,100,3);
 }
 function updateUI(){
  let f=sim.frame, lost=$('faultCam').checked;let label=sim.done?'ROW COMPLETE':sim.waiting?'AWAITING CONFIRMATION':sim.running?'SIMULATING':'STOPPED';
@@ -49,6 +53,6 @@ function tick(ts){
  if(!$('faultCam').checked)sim.frame=forward();else{cam.fillStyle='#111';cam.fillRect(0,0,320,240);cam.fillStyle='#fff';cam.font='18px sans-serif';cam.fillText('SIMULATED CAMERA LOSS',35,120)}
  draw();updateUI();requestAnimationFrame(tick)
 }
-reset();updateGps();requestAnimationFrame(tick);
+conditions();reset();updateGps();requestAnimationFrame(tick);
 
 $('classify').onclick=async()=>{let file=$('leafFile').files[0];if(!file){$('result').textContent='Choose a maize leaf photo first.';return}let b=$('classify');b.disabled=true;$('result').textContent='Loading and running the model locally…';try{let {classifySelectedPlant}=await import('./plant-model.mjs');let r=await classifySelectedPlant({photoBlob:file,plantId:'maize'});$('result').textContent=r.classLabel+' · model score '+(r.confidence*100).toFixed(1)+'% (not a diagnosis)';log('User-supplied photo analyzed with the actual model.')}catch(e){$('result').textContent='Photo analysis unavailable: '+e.message}finally{b.disabled=false}};
