@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include "esp_camera.h"
+#include "img_converters.h"
 #include "driver/gpio.h"
 #include <Wire.h>
 #include <WiFi.h>
@@ -204,6 +205,24 @@ void loop() {
   camera_fb_t* frame = esp_camera_fb_get();
   if (!frame) return;
   const VisionSummary vision = inspectFrame(frame);
+  // Preview is pull-based: the laptop requests one JPEG with 'F'.
+  // ESP-NOW and image inference continue to run while no preview is requested.
+  bool previewRequested = false;
+  while (Serial.available()) if (Serial.read() == 'F') previewRequested = true;
+  if (previewRequested) {
+    uint8_t* jpeg = nullptr;
+    size_t length = 0;
+    if (frame2jpg(frame, 70, &jpeg, &length) && jpeg && length <= 200000) {
+      Serial.printf("GGFRAME,%u,%u,%u,%d,%u,%u\n",
+                    static_cast<unsigned>(length), static_cast<unsigned>(frame->width),
+                    static_cast<unsigned>(frame->height), vision.steering,
+                    vision.confidence, vision.greenPermille);
+      Serial.write(jpeg, length);
+    } else {
+      Serial.println("GGFRAME_ERROR");
+    }
+    if (jpeg) free(jpeg);
+  }
   esp_camera_fb_return(frame);
 
   ggwire::Guidance output;
