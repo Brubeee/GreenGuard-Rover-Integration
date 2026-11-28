@@ -1,0 +1,2 @@
+# Android demo APK
+A debug WebView wrapper around the included offline notebook and plant-photo classifier. Requires Android 8+ and a recent Android System WebView. Android WebView does not provide the Chrome Web Bluetooth API: live rover controls will not work. Phone location is disabled in this build. No APK, camera, model performance, storage persistence, or permissions have been verified on a physical phone. Capturing can depend on device support; gallery picker is provided. Never claim this build connects to rover hardware.
