@@ -11,11 +11,13 @@ jobs:
         with:
           node-version: '22'
       - run: node --test phone_app/tests/*.test.mjs
-      - run: python3 -m unittest discover -s software/tests -v
+      - run: sudo apt-get update -qq && sudo apt-get install -y python3-tk python3-pil
+      - run: /usr/bin/python3 -m unittest discover -s software/tests -v
       - run: g++ -std=c++11 -Wall -Wextra -Werror firmware/greenguard_current/tests/guidance_test.cpp -o /tmp/gg-guidance && /tmp/gg-guidance
   firmware:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - sketch: GreenGuardRover
