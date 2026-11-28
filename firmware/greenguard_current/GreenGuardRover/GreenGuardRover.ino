@@ -355,8 +355,8 @@ class RoverServerCallbacks : public BLEServerCallbacks {
 
 class RoverCommandCallbacks : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* characteristic) override {
-    const std::string value = characteristic->getValue();
-    if (value.empty()) return;
+    const String value = characteristic->getValue();
+    if (value.length() == 0) return;
     const uint8_t received = static_cast<uint8_t>(value[0]);
     if (received != kCommandStart && received != kCommandStop) return;
     portENTER_CRITICAL(&commandMux);
